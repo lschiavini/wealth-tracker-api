@@ -72,9 +72,17 @@ router.get('/auth/google/callback', async ({ ally, response }: HttpContext) => {
     }
 
     // Generate access token
-    const token = await User.accessTokens.create(user)
+    const accessToken = await User.accessTokens.create(user, ['*'], {
+      expiresIn: '15 minutes' // Short-lived access token
+    })
+
+    const refreshToken = await User.accessTokens.create(user, ['refresh'], {
+      expiresIn: '7 days' // Long-lived refresh token
+    })
+
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000'
-    return response.redirect(`${frontendUrl}/auth/callback?token=${token.value!.release()}`)
+    return response.redirect(`${frontendUrl}/auth/callback?token=${accessToken.value!.release()}&refresh_token=${refreshToken.value!.release()}`)
+
   } catch (error) {
     console.error('Google auth error:', error)
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000'
@@ -82,11 +90,46 @@ router.get('/auth/google/callback', async ({ ally, response }: HttpContext) => {
   }
 })
 
+router.post('/auth/refresh', async ({ request, response }: HttpContext) => {
+  try {
+    const refreshToken = request.input('refresh_token')
+
+    // Verify refresh token
+    const tokenRecord = await User.accessTokens.verify(refreshToken)
+    if (!tokenRecord || !tokenRecord.abilities.includes('refresh')) {
+      return response.unauthorized({ error: 'Invalid refresh token' })
+    }
+
+    const user = await User.find(tokenRecord.tokenableId)
+    if (!user) {
+      return response.unauthorized({ error: 'User not found' })
+    }
+
+    // Generate new access token
+    const newAccessToken = await User.accessTokens.create(user, ['*'], {
+      expiresIn: '15 minutes'
+    })
+
+    return response.ok({
+      access_token: newAccessToken.value!.release(),
+      token_type: 'bearer',
+      expires_in: 15 * 60 // 15 minutes in seconds
+    })
+
+  } catch (error) {
+    return response.unauthorized({ error: 'Invalid refresh token' })
+  }
+})
+
 
 // Protected route example
 router.get('/me', async ({ auth }: HttpContext) => {
   await auth.authenticate()
-  return auth.user
+  return {
+    id: auth.user.id,
+    fullName: auth.user.fullName,
+    avatarUrl: auth.user.avatarUrl,
+  }
 }).use(middleware.auth())
 
 router.post('/logout', async ({ auth, response }: HttpContext) => {
