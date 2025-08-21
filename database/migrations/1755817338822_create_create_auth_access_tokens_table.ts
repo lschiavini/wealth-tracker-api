@@ -5,23 +5,19 @@ export default class extends BaseSchema {
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {
-      table.increments('id')
-      table
-        .integer('tokenable_id')
-        .notNullable()
-        .unsigned()
-        .references('id')
-        .inTable('users')
-        .onDelete('CASCADE')
-
+      table.increments('id').notNullable()
+      table.integer('tokenable_id').unsigned().notNullable().index()
       table.string('type').notNullable()
       table.string('name').nullable()
-      table.string('hash').notNullable()
+      table.string('hash').notNullable().unique()
       table.text('abilities').notNullable()
-      table.timestamp('created_at')
-      table.timestamp('updated_at')
+      table.timestamp('created_at').notNullable()
+      table.timestamp('updated_at').nullable()
       table.timestamp('last_used_at').nullable()
       table.timestamp('expires_at').nullable()
+
+      // Add foreign key constraint to users table
+      table.foreign('tokenable_id').references('id').inTable('users').onDelete('CASCADE')
     })
   }
 

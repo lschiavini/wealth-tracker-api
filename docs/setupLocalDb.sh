@@ -1,4 +1,4 @@
-!#!/bin/bash
+#!/bin/bash
 # rebuild locally
 docker build -t local-wealth-tracker-db .
 
