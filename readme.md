@@ -2,11 +2,10 @@
 - A wealth tracker api
 
 ## Features V1
-- [ ] login with google + password and email => link the same emails even with different login options
-    - continue here https://claude.ai/chat/2277f3a1-1545-4238-ba62-8b0efcf08a69
 - [ ] save expenses
 - [ ] save categories 
 - [ ] save expenseNames with embeeding vectors (mixtral) with 50 possible expense names
+- [ ] login with google + password and email => link the same emails even with different login options
 
 
 # inpsiration
